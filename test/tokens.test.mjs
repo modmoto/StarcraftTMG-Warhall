@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { tokenDefinitions, tokenDiameterMm, factionColors } from '../src/tokens/package.mjs';
 import { tokenMenuId } from '../src/models/menu-ids.mjs';
+import { markerTokens } from '../src/deployments/markers.mjs';
 
 const read = async file => JSON.parse(await readFile(new URL(`../${file}`, import.meta.url)));
 
@@ -102,14 +103,13 @@ test('generator reproduces the editor token records and catalogue order exactly'
   );
   assert.equal(new Set(order).size, tokens.length);
   for (const token of tokens)
-    assert.deepEqual(
-      Object.keys(token),
-      token.IsTemplate
-        ? ['Id', 'Name', 'Type', 'IsTemplate']
-        : token.RadiusBaseDiameterMm
-          ? ['Id', 'Name', 'Type', 'RadiusBaseDiameterMm']
-          : ['Id', 'Name', 'Type'],
-    );
+    assert.deepEqual(Object.keys(token), [
+      'Id',
+      'Name',
+      'Type',
+      ...(token.IsTemplate ? ['IsTemplate'] : []),
+      ...(token.RadiusBaseDiameterMm ? ['RadiusBaseDiameterMm'] : []),
+    ]);
 });
 
 test('maps place both activation colours in stacks of 15 at each player end', async () => {
@@ -144,7 +144,12 @@ test('Blast Template uses the native template flag and a 130 mm circular mesh', 
   const tokens = await read('Starcraft/tokens.json');
   assert.deepEqual(
     tokens.filter(token => token.IsTemplate).map(token => token.Id),
-    ['Token5Inch', 'Starcraft - Token - Flamer Template', 'Starcraft - Token - Wall Template'],
+    [
+      'Token5Inch',
+      'Starcraft - Token - Flamer Template',
+      'Starcraft - Token - Wall Template',
+      ...markerTokens().map(marker => marker.Id),
+    ],
   );
   const template = (await read('model-catalogue.json')).entries.find(
     e => e.profileId === 'Token5Inch',

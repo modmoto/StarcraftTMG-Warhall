@@ -36,6 +36,8 @@ export function markerTokens() {
     Id: markerMenuId({ number, color }),
     Name: markerDisplayName({ number, color }),
     Type: 'Token',
+    // Native templates skip the oversized unit-link sensor. Measurement is independent.
+    IsTemplate: true,
     RadiusBaseDiameterMm: markerDiameterMm,
   }));
 }

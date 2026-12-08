@@ -14,6 +14,69 @@ public static class BuildTokenColliders
 
     public static void RunMarkerHighlights() { Build(false, true); }
 
+    // Both faces must be pickable after the native 180 degree flip.
+    private static void AddMarkerDisc(GameObject root, string directory, float diameter)
+    {
+        const int segments = 128;
+        var vertices = new List<Vector3>();
+        var triangles = new List<int>();
+        foreach (int side in new[] { 1, -1 })
+        {
+            int centre = vertices.Count;
+            float y = side * 0.08f;
+            vertices.Add(new Vector3(0, y, 0));
+            for (int i = 0; i < segments; i++)
+            {
+                float a = side * i * 2 * Mathf.PI / segments;
+                vertices.Add(new Vector3(Mathf.Cos(a) * diameter / 2, y, Mathf.Sin(a) * diameter / 2));
+                triangles.AddRange(new[] { centre, centre + 1 + (i + 1) % segments, centre + 1 + i });
+            }
+        }
+        var disc = new Mesh { vertices = vertices.ToArray(), triangles = triangles.ToArray() };
+        disc.RecalculateBounds();
+        var path = directory + "/marker-disc.asset";
+        AssetDatabase.DeleteAsset(path);
+        AssetDatabase.CreateAsset(disc, path);
+        root.AddComponent<MeshCollider>().sharedMesh = disc;
+    }
+
+    // TemplateArea uses the disc when no MeshFilter exposes the decorative artwork.
+    private static void AddMarkerVisual(GameObject visual, Transform root, Mesh mesh, Material material)
+    {
+        var weights = new BoneWeight[mesh.vertexCount];
+        for (int i = 0; i < weights.Length; i++) weights[i].weight0 = 1;
+        mesh.boneWeights = weights;
+        mesh.bindposes = new[] { Matrix4x4.identity };
+        EditorUtility.SetDirty(mesh);
+        var renderer = visual.AddComponent<SkinnedMeshRenderer>();
+        renderer.sharedMesh = mesh;
+        renderer.sharedMaterial = material;
+        renderer.bones = new[] { root };
+        renderer.rootBone = root;
+        renderer.localBounds = mesh.bounds;
+        renderer.updateWhenOffscreen = true;
+    }
+
+    private static void CheckMarkerDisc(GameObject instance, Collider collider)
+    {
+        if (!(collider is MeshCollider disc) || !disc.sharedMesh.isReadable || disc.isTrigger ||
+            instance.GetComponentsInChildren<Collider>().Length != 1 ||
+            instance.GetComponentsInChildren<MeshFilter>().Length != 0 ||
+            instance.GetComponentsInChildren<SkinnedMeshRenderer>().Length != 8)
+            throw new Exception("Invalid marker template geometry");
+        for (int i = 0; i < 256; i++)
+        {
+            float a = i * Mathf.PI / 128;
+            var direction = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+            foreach (float radius in new[] { 1.599f, 1.601f, 9.2f })
+            {
+                var ray = new Ray(Vector3.up * 2 + direction * radius, Vector3.down);
+                if (disc.Raycast(ray, out _, 4) != (radius < 1.6f))
+                    throw new Exception("Marker disc edge mismatch at " + radius + " cm");
+            }
+        }
+    }
+
     private static void Build(bool activationOnly, bool markerHighlightsOnly = false)
     {
         InternalEditorUtility.AddTag("Token");
@@ -61,9 +124,8 @@ public static class BuildTokenColliders
             using (var input = new BinaryReader(File.OpenRead(directory + "/geometry.bytes")))
             {
                 var diameter = input.ReadSingle();
-                var collider = root.AddComponent<BoxCollider>();
-                collider.size = new Vector3(diameter, 0.16f, diameter);
-                collider.center = Vector3.zero;
+                if (id.StartsWith("sc_mission_")) AddMarkerDisc(root, directory, diameter);
+                else root.AddComponent<BoxCollider>().size = new Vector3(diameter, 0.16f, diameter);
                 var parts = input.ReadInt32();
                 for (var part = 0; part < parts; part++)
                 {
@@ -92,8 +154,12 @@ public static class BuildTokenColliders
                     visual.tag = highlightParts.Contains(part.ToString()) ? "Token" :
                         id.StartsWith("sc_mission_") ? "NoOutline" : "Untagged";
                     visual.transform.SetParent(root.transform, false);
-                    visual.AddComponent<MeshFilter>().sharedMesh = mesh;
-                    visual.AddComponent<MeshRenderer>().sharedMaterial = material;
+                    if (id.StartsWith("sc_mission_")) AddMarkerVisual(visual, root.transform, mesh, material);
+                    else
+                    {
+                        visual.AddComponent<MeshFilter>().sharedMesh = mesh;
+                        visual.AddComponent<MeshRenderer>().sharedMaterial = material;
+                    }
                 }
             }
             var prefab = directory + "/Token.prefab";
@@ -112,35 +178,32 @@ public static class BuildTokenColliders
             var bundle = AssetBundle.LoadFromFile(output + "/" + build.assetBundleName);
             if (!bundle) throw new Exception("Token bundle load failed: " + build.assetBundleName);
             var instance = UnityEngine.Object.Instantiate(bundle.LoadAsset<GameObject>(build.assetNames[0]));
-            var collider = instance.GetComponent<BoxCollider>();
+            var collider = instance.GetComponent<Collider>();
             if (!collider) throw new Exception("Missing root collider: " + build.assetBundleName);
             var expectedTags = new HashSet<string>(File.ReadAllLines(Path.GetDirectoryName(build.assetNames[0]) + "/highlight-parts.txt"));
             var marker = build.assetBundleName.StartsWith("sc_mission_");
-            var sensor = new Bounds(Vector3.zero, Vector3.zero);
             int outlines = 0;
             foreach (var renderer in instance.GetComponentsInChildren<Renderer>())
             {
                 if (renderer.CompareTag("Token") != expectedTags.Contains(renderer.name.Replace("Visual ", "")))
                     throw new Exception("Wrong selection tag: " + build.assetBundleName);
                 if (renderer.CompareTag("NoOutline")) outlines++;
-                else sensor.Encapsulate(renderer.bounds);
             }
-            // The artwork spans 30 mm inside the independent 32 mm measurement base.
-            if (marker && (outlines != 2 || Mathf.Abs(sensor.size.x - 3f) > 0.001f ||
-                           Mathf.Abs(sensor.size.z - 3f) > 0.001f ||
-                           Mathf.Abs(sensor.center.x) > 0.001f || Mathf.Abs(sensor.center.z) > 0.001f))
-                throw new Exception("Expected two decorative layers and a centred 30 mm link sensor: " + build.assetBundleName);
+            if (marker && outlines != 2) throw new Exception("Expected two decorative marker layers");
             Physics.SyncTransforms();
+            if (marker) CheckMarkerDisc(instance, collider);
             foreach (var direction in new[] { Vector3.zero, Vector3.right, Vector3.forward, Vector3.left, Vector3.back })
             {
-                var origin = Vector3.up * 2 + direction * (collider.size.x * 0.46f);
+                var origin = Vector3.up * 2 + direction * (collider.bounds.size.x * 0.46f);
                 if (!Physics.Raycast(origin, Vector3.down, out var hit, 4f) || hit.collider != collider)
                     throw new Exception("Token edge raycast missed: " + build.assetBundleName);
             }
-            if (Mathf.Abs(collider.size.x - 3.2f) > 0.0001f || collider.center != Vector3.zero)
+            if (Mathf.Abs(collider.bounds.size.x - 3.2f) > 0.001f ||
+                Mathf.Abs(collider.bounds.size.z - 3.2f) > 0.001f || collider.bounds.center != Vector3.zero)
                 throw new Exception("Gameplay token must be centred and 32mm: " + build.assetBundleName);
             instance.transform.rotation = Quaternion.Euler(0, 0, 180);
             Physics.SyncTransforms();
+            if (marker) CheckMarkerDisc(instance, collider);
             if (!collider.Raycast(new Ray(new Vector3(0, 2, 0), Vector3.down), out var reverseHit, 4) ||
                 Mathf.Abs(reverseHit.point.y - 0.08f) > 0.0001f)
                 throw new Exception("Token flip changed collider height: " + build.assetBundleName);
@@ -149,8 +212,6 @@ public static class BuildTokenColliders
             Debug.Log("TOKEN_FLIP_OK " + build.assetBundleName + " diameterMm=32 heightStable=true");
             if(activationOnly)
             {
-                if(Mathf.Abs(collider.size.x-3.2f)>0.0001f || collider.center!=Vector3.zero)
-                    throw new Exception("Activation token must be centred and 32mm");
                 instance.transform.rotation=Quaternion.Euler(0,0,180);Physics.SyncTransforms();
                 if(!Physics.Raycast(new Vector3(0,2,0),Vector3.down,out var flipped,4) || flipped.collider!=collider || Mathf.Abs(flipped.point.y-0.08f)>0.0001f)
                     throw new Exception("Flipped activation token changed table height");

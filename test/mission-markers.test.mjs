@@ -17,6 +17,7 @@ import {
 test('markers measure 32 mm while the visual ring extends three inches from their edge', () => {
   for (const marker of markerTokens()) {
     assert.equal(marker.Type, 'Token');
+    assert.equal(marker.IsTemplate, true);
     assert.equal(marker.RadiusBaseDiameterMm, 32);
     assert.ok(
       !('SkinId' in marker),
