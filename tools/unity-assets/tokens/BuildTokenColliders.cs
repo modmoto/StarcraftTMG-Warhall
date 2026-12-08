@@ -17,8 +17,9 @@ public static class BuildTokenColliders
     private static void Build(bool activationOnly, bool markerHighlightsOnly = false)
     {
         InternalEditorUtility.AddTag("Token");
-        // The native Warhall token renderer serializes Token as 20000 + 20.
+        // Preserve the reviewed centre highlight (native Selection, local alias Token).
         const int warhallTokenTagIndex = 20;
+        const int noOutlineIndex = 14;
         var tagManager = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
         var tags = tagManager.FindProperty("tags");
         int tokenIndex = 0;
@@ -36,6 +37,16 @@ public static class BuildTokenColliders
             tagManager.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.SaveAssets();
             throw new Exception("Warhall Token tag configured. Restart Unity and run the builder again.");
+        }
+        var outlineSlot = tags.GetArrayElementAtIndex(noOutlineIndex);
+        if (outlineSlot.stringValue != "NoOutline")
+        {
+            if (outlineSlot.stringValue != "WarhallTagSlot14")
+                throw new Exception("Reserve tag slot 14 for NoOutline in the asset build project.");
+            outlineSlot.stringValue = "NoOutline";
+            tagManager.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
+            throw new Exception("Warhall NoOutline configured. Restart Unity and run the builder again.");
         }
         var builds = new List<AssetBundleBuild>();
         var activeIds = new HashSet<string>(File.ReadAllLines("Assets/TokenColliderInput/active-ids.txt"));
@@ -77,7 +88,9 @@ public static class BuildTokenColliders
                     AssetDatabase.CreateAsset(mesh, prefix + ".asset");
                     AssetDatabase.CreateAsset(material, prefix + ".mat");
                     var visual = new GameObject("Visual " + part);
-                    visual.tag = highlightParts.Contains(part.ToString()) ? "Token" : "Untagged";
+                    // Warhall includes even untagged renderers in the token link sensor.
+                    visual.tag = highlightParts.Contains(part.ToString()) ? "Token" :
+                        id.StartsWith("sc_mission_") ? "NoOutline" : "Untagged";
                     visual.transform.SetParent(root.transform, false);
                     visual.AddComponent<MeshFilter>().sharedMesh = mesh;
                     visual.AddComponent<MeshRenderer>().sharedMaterial = material;
@@ -102,9 +115,21 @@ public static class BuildTokenColliders
             var collider = instance.GetComponent<BoxCollider>();
             if (!collider) throw new Exception("Missing root collider: " + build.assetBundleName);
             var expectedTags = new HashSet<string>(File.ReadAllLines(Path.GetDirectoryName(build.assetNames[0]) + "/highlight-parts.txt"));
+            var marker = build.assetBundleName.StartsWith("sc_mission_");
+            var sensor = new Bounds(Vector3.zero, Vector3.zero);
+            int outlines = 0;
             foreach (var renderer in instance.GetComponentsInChildren<Renderer>())
+            {
                 if (renderer.CompareTag("Token") != expectedTags.Contains(renderer.name.Replace("Visual ", "")))
                     throw new Exception("Wrong selection tag: " + build.assetBundleName);
+                if (renderer.CompareTag("NoOutline")) outlines++;
+                else sensor.Encapsulate(renderer.bounds);
+            }
+            // The artwork spans 30 mm inside the independent 32 mm measurement base.
+            if (marker && (outlines != 2 || Mathf.Abs(sensor.size.x - 3f) > 0.001f ||
+                           Mathf.Abs(sensor.size.z - 3f) > 0.001f ||
+                           Mathf.Abs(sensor.center.x) > 0.001f || Mathf.Abs(sensor.center.z) > 0.001f))
+                throw new Exception("Expected two decorative layers and a centred 30 mm link sensor: " + build.assetBundleName);
             Physics.SyncTransforms();
             foreach (var direction in new[] { Vector3.zero, Vector3.right, Vector3.forward, Vector3.left, Vector3.back })
             {
