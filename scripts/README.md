@@ -17,4 +17,10 @@ Run scripts from the repository root. Existing npm commands remain the supported
 
 Unity editor asset builders live in tools/unity-assets/terrain and tools/unity-assets/tokens. They generate mod assets and do not modify the Warhall client.
 
-For TTS specialist figures, run `node scripts/models/prepare-specialist-models.mjs`, then rebuild the catalogue. See [specialist models](../docs/specialists.md) for native single-model options, rank badges and option-specific skins.
+For TTS specialist figures, run `npm run models:specialists` for preview and repeat with `-- --apply` after inspection, then rebuild the catalogue. See [specialist models](../docs/specialists.md) for native single-model options, rank badges and option-specific skins.
+
+## Routine maintenance on main
+
+Run `npm run wave:review -- --images` to inspect baked figures, base outlines and remaining placeholder cards. See [model preparation](../docs/model-calibration.md) for targeted rebuilds.
+
+Fetch origin before `npm run assets:audit`. It compares tracked model filenames with root JSON references in the working tree and origin/release. Inspect `.cache/wave-review/asset-references.json` for files retained for production and unresolved candidates. Verify build inputs and both servers' skin references before removing any file on main. The audit never deletes assets or updates release.

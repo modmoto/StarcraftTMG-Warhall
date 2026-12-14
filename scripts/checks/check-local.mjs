@@ -33,6 +33,7 @@ for (const args of [
   ['scripts/deployments/update-deployments.mjs', '--check'],
   ['scripts/terrain/update-terrain.mjs', '--check'],
   ['scripts/tokens/update-tokens.mjs', '--check'],
+  ['scripts/checks/review-wave.mjs'],
   ['--test'],
   [
     'node_modules/prettier/bin/prettier.cjs',

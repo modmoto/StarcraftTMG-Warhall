@@ -14,11 +14,17 @@ import {
   centerOnStand,
 } from '../../src/models/specialist-geometry.mjs';
 
+import { parseArgs } from 'node:util';
+const { values: flags } = parseArgs({
+  options: { apply: { type: 'boolean' }, 'data-dir': { type: 'string', default: 'Starcraft' } },
+});
+const output = flags.apply ? projectRoot : path.join(projectRoot, '.cache/specialist-models');
+const dataDirectory = path.resolve(projectRoot, flags['data-dir']);
 const source = await readJson(path.join(projectRoot, 'specialist-model-sources.json'));
-const options = await readJson(path.join(projectRoot, 'Starcraft/options.json'));
+const options = await readJson(path.join(dataDirectory, 'options.json'));
 const selections = await readJson(path.join(projectRoot, 'model-selections.json'));
 const catalogue = await readJson(path.join(projectRoot, 'model-catalogue.json'));
-const directory = path.join(projectRoot, 'model-assets');
+const directory = path.join(output, 'model-assets');
 await mkdir(directory, { recursive: true });
 await mkdir(path.join(projectRoot, '.cache/specialist-previews'), { recursive: true });
 const entries = [];
@@ -45,7 +51,7 @@ for (const model of source.models) {
   );
   if (option?.Type !== 4)
     throw new Error(`Not a native single-model specialist: ${model.optionName}`);
-  const units = await readJson(path.join(projectRoot, 'Starcraft', model.faction, 'units.json'));
+  const units = await readJson(path.join(dataDirectory, model.faction, 'units.json'));
   const profileId = units.find(u => u.Id === model.unitId)?.BasicProfileIds[0];
   if (!profileId) throw new Error(`Unknown specialist unit: ${model.unitId}`);
   const geometry = [];
@@ -134,7 +140,7 @@ for (const model of source.models) {
   await writeFile(path.join(directory, filename), bytes);
   const previewGeometryFile = `model-assets/${filename}.preview.json`;
   await writeJson(
-    path.join(projectRoot, previewGeometryFile),
+    path.join(output, previewGeometryFile),
     await Promise.all(
       geometry.map(async m => ({
         ...m,
@@ -183,8 +189,8 @@ for (const model of source.models) {
       .join(' x ')} mm`,
   );
 }
-await writeJson(path.join(projectRoot, 'specialist-models.json'), {
+await writeJson(path.join(output, 'specialist-models.json'), {
   workshopId: source.workshopId,
   entries,
 });
-await writeJson(path.join(projectRoot, 'specialist-model-report.json'), measurements);
+await writeJson(path.join(output, 'specialist-model-report.json'), measurements);

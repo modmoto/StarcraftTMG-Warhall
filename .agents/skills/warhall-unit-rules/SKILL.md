@@ -1,6 +1,6 @@
 ---
 name: warhall-unit-rules
-description: Import StarCraft unit and upgrade rules from official PDFs into Warhall, audit passive and conditional profile displays, and get separate approval for blue and green changes.
+description: Import StarCraft unit and upgrade rules from Command Center DB into Warhall, audit passive and conditional profile displays, and get separate approval for blue and green changes.
 ---
 
 # Warhall unit rules

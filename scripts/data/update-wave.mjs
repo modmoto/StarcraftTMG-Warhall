@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
-import { readJson, writeJson } from '../../src/io.mjs';
+import { readJson, writeJson, sha256 } from '../../src/io.mjs';
 import { projectRoot, defaultDataDirectory } from '../../src/paths.mjs';
 import { downloadCommandCenter, commandCenterSnapshot } from '../../src/sources/command-center.mjs';
 import { auditCommandCenter } from '../../src/command-center-audit.mjs';
@@ -43,6 +43,8 @@ const audit = auditCommandCenter(
   await readJson(path.join(defaultDataDirectory, 'import-report.json')),
   await readJson(path.join(projectRoot, 'model-catalogue.json')),
 );
+audit.sourceFingerprint = audit.fingerprint;
+audit.fingerprint = sha256(JSON.stringify([audit.sourceFingerprint, audit.blue, audit.green]));
 await writeJson(path.join(directory, 'report.json'), audit);
 console.log(
   `${audit.counts.units} DB units (${audit.newUnits.length} new), ${audit.counts.cards} tactical cards.`,
@@ -62,8 +64,8 @@ if (blockers.length) {
   process.exit(0);
 }
 // Generation and validation finish before any write to the live dataset.
-const { data, report } = await buildFromCommandCenter({ snapshot: candidateSnapshot });
-await writePackage(path.join(directory, 'Starcraft'), data, report);
+const { data, report, assets } = await buildFromCommandCenter({ snapshot: candidateSnapshot });
+await writePackage(path.join(directory, 'Starcraft'), data, report, assets);
 console.log(`Validated candidate: ${path.join(directory, 'Starcraft')}`);
 if (!options.apply) process.exit(0);
 for (const color of ['blue', 'green'])
@@ -94,9 +96,12 @@ if (!unchanged) {
   data['manifest.json'].version++;
   data['version.json'].version = data['manifest.json'].version;
 }
-report.sources[0].file = path.relative(projectRoot, commandCenterSnapshot);
+report.sources[0].file = path
+  .relative(projectRoot, commandCenterSnapshot)
+  .split(path.sep)
+  .join('/');
 await writeJson(commandCenterSnapshot, raw);
-await writePackage(defaultDataDirectory, data, report);
+await writePackage(defaultDataDirectory, data, report, assets);
 await writeJson(path.join(projectRoot, 'command-center-report.json'), audit);
 console.log(
   `Applied DB snapshot as data version ${data['manifest.json'].version}. Publish Test assets separately; production needs an explicit release.`,

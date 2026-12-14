@@ -5,7 +5,7 @@ description: Create StarCraft gameplay tokens and objective markers, publish sha
 
 # Warhall markers and tokens
 
-Ask during wave inventory whether new tokens are needed. Check official materials and confirm artwork, size and distinct faces or states before creating them. Use docs/tokens.md and the current Test data for the existing inventory.
+Determine token needs from the inventory and source wording. Ask only about unresolved choices. Check official materials and confirm artwork, size and distinct faces or states before creating them. Use docs/tokens.md and the current Test data for the existing inventory.
 
 ## Gameplay tokens
 

@@ -7,6 +7,8 @@ description: Validate Starcraft on main, publish Test assets, and promote tested
 
 Work directly on main. Both main (Test) and release (production) use the single Starcraft/ dataset. Generators default there. Do not restore a separate Test folder or copy between dataset folders. Read docs/releases.md for exact URLs and native version metadata behavior. Do not create client patches, GitHub release artifacts, Actions or tags.
 
+Routine updates, fixes and cleanup affect main only. Inspect release read-only for dependencies. Only an explicit release request authorizes changing release or production.
+
 ## Prepare and test
 
 For wave data updates, use npm run wave:update and the saved Command Center DB snapshot, as requested on 2026-11-25. Do not run the PDF unit converter or import rules_sections. The general rulebook/glossary stays unchanged; only missing base footprints may use official PDFs through wave:bases. See docs/command-center-updates.md. Resolve inventory blockers and separate blue/green approval lists before applying the candidate. An inventory report is not a published wave. check:local reproduces the applied source mode, including read-only legacy baseline validation before the first DB migration.

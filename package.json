@@ -23,8 +23,12 @@
     "cards:update": "node scripts/cards/update-cards.mjs",
     "test:setup": "node scripts/checks/setup-test-environment.mjs",
     "release:promote": "node scripts/release/promote-release.mjs",
+    "models:units": "node scripts/models/prepare-unit-models.mjs",
+    "models:specialists": "node scripts/models/prepare-specialist-models.mjs",
+    "wave:review": "node scripts/checks/review-wave.mjs",
     "wave:update": "node scripts/data/update-wave.mjs",
-    "wave:bases": "node scripts/data/update-db-bases.mjs"
+    "wave:bases": "node scripts/data/update-db-bases.mjs",
+    "assets:audit": "node scripts/checks/audit-assets.mjs"
   },
   "engines": {
     "node": ">=22.13.0"

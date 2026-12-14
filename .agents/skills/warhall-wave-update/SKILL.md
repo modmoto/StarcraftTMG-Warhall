@@ -5,14 +5,24 @@ description: Prepare a StarCraft miniature game wave for Warhall Test from offic
 
 # StarCraft wave update
 
-For a request such as “update Wave 4”, start with an inventory on main and preserve pending local work. As explicitly requested on 2026-11-25, use only the public Command Center DB for unit stats, weapons, abilities, upgrades, squad costs and tactical cards. Run npm run wave:update; it downloads army_units/tactical_cards and creates an audited candidate under .cache/wave-update without changing Starcraft/. Do not fetch rules_sections or update the general rulebook/glossary. See docs/command-center-updates.md. New Recruit is an optional cross-check, not the update source. Record new, revised, unchanged and unavailable content; continue independent work when part is missing.
+Treat “Wave N, mach los” as an end-to-end Test update. Own the inventory, sourcing, implementation, review and corrections. Keep one Starcraft/ dataset. Work and clean up only on main. Leave release and production untouched until an explicit release request.
 
-The sole PDF fallback is missing base footprints: npm run wave:bases -- --pdf-dir PATH --apply reads identity and printed dimensions only. Preserve existing command-center-mapping.json IDs and reviewed sizes. Do not guess unknown bases or reimport PDF unit rules. Missing bases or source conflicts block application. The user has authorized required Wave-4 tokens. Audit reserve models and token needs from DB wording; model/artwork availability remains a separate publication requirement.
+## Workflow
 
-- **Units and upgrades.** Use the DB wave importer and warhall-unit-rules. Review the generated report, preserve stable identifiers and obtain separate blue/green approvals before applying. Pass the approved snapshot fingerprint to --approve-blue/--approve-green with --apply; flags are not a substitute for human approval. Application saves the source and advances manifest/version together when data changes. Legacy converters must not overwrite Starcraft/.
-- **Model extraction.** Use warhall-model-extraction to select, inspect and prepare portable assets. Flag unavailable models.
-- **Model upload.** Use warhall-publish-skins for calibration, thumbnails and shared assignments.
-- **Markers and tokens.** Ask during wave inventory whether new tokens are needed. Use warhall-markers-tokens for token artwork, catalogue bindings, editor order and objective marker changes.
+1. Check git status and fetch origin. Preserve local work and fast-forward main when possible. Check release ancestry read-only and report any divergence separately. Read docs/command-center-updates.md. Run npm run wave:update once and pin .cache/wave-update/command-center.json with --source-input on every retry. Use Command Center army_units and tactical_cards only. Keep rules_sections and the glossary unchanged. Resolve missing footprints via wave:bases with official PDFs. Preserve mapped IDs.
+2. Compare the candidate with the applied snapshot. Follow warhall-unit-rules and present separate blue and green lists only for actual changes. Use the current report fingerprint for each explicitly approved list. Continue independent preparation while decisions are pending.
+3. Source ordinary and specialist models from the Workshop using warhall-model-extraction. Follow docs/model-calibration.md for focused builds. Use the candidate data directory for new profiles. Derive reserve models, token states, templates and artwork needs from the DB wording. Resolve routine cases independently. Ask only for genuine ambiguities or required approvals.
+4. Perform the sanity check below yourself. Correct recurring faults in the shared generator and add a regression check. Keep one-off decisions in source metadata. Rerun affected steps and inspect their output. Avoid wave-numbered scripts.
+5. Apply the pinned candidate with the required approvals, check the diff, run npm run check:local and follow warhall-wave-release for main and Test. Publish changed Test skins and verify menu assignments. Report version, coverage, missing assets and remaining multiplayer checks. Test play and subsequent fixes on main are expected. Never promote implicitly.
+
+## Sanity check before Test
+
+Run npm run wave:review -- --images --data-dir .cache/wave-update/Starcraft after the candidate and catalogue are current. Inspect the relevant PNGs and review.json in .cache/wave-review. Compare poses, colours, ground or flight height, stance, scale, mounts and missing components against ordinary models. Inspect reused or external models separately with the thumbnail tools. The geometry checks cover baked units and specialists. Visually check base overhang without rescaling to fit.
+
+Review the generated diff for unintended changes to existing units, option combinations, blue links, wrapping, native ExtraItems, tokens, templates, card faces and placeholders. Check the original source for each changed effect. Distinguish missing content from client-only checks. Recheck the applied dataset after fixes.
+
+## Specialist workflows
+
 - **Importer reserve models.** For every wave, use warhall-importer-reserve-models to audit new and revised unit rules, upgrades and cards for required reserve models, then update native WDS ExtraItems definitions.
 - **Deployments.** Use warhall-deployments for official entry layouts and marker placement. Update maps only when official map changes are in scope.
 - **Scenarios.** Use warhall-scenarios for scoring cards and mission choices.
@@ -20,8 +30,5 @@ The sole PDF fallback is missing base footprints: npm run wave:bases -- --pdf-di
 - **Layout.** Use warhall-profile-layout when the request involves visual grouping, spacing or wrapping.
 - **Delivery.** Use warhall-wave-release for validation, Test publication and playtesting. Promote to live only when the user requests it.
 
-Keep the module boundaries. When a new instruction changes an established workflow, follow it for the current task. If it is unclear whether the change should become a standing convention, ask whether to save it in the relevant skill. After confirmation, record the decision and its scope in that module. Extract another skill when a recurring workflow needs its own instructions.
-
-## Tools
-
-Use the npm scripts in package.json for the main workflows. The relevant project docs show direct invocations for specialist checks and repairs. Python is needed when rebuilding PDF card artwork or extracting geometry from Unity bundles. The TTS preview renderer and WDS editor export comparison are Python tools used on demand. See docs/cards.md, docs/model-calibration.md and docs/wds-editor-compatibility.md.
+- **Tokens.** Use warhall-markers-tokens for states, ordering, footprint and templates.
+- **Skins.** Use warhall-publish-skins for preview, Test assignments and verification.

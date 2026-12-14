@@ -1,4 +1,5 @@
 import { manifestUrl } from '../urls.mjs';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { readJson, writeJson } from '../io.mjs';
 import { defaultDataDirectory } from '../paths.mjs';
@@ -206,6 +207,7 @@ function factionFiles(records) {
 
 export async function buildWarhallPackage(source, template = defaultDataDirectory) {
   const data = await initialData(template);
+  const assets = new Map();
   const preservedRules =
     source.metadata.mode === 'command-center'
       ? await readJson(path.join(template, 'rules.json'))
@@ -236,7 +238,7 @@ export async function buildWarhallPackage(source, template = defaultDataDirector
   }
   if (hierarchy.Cards) delete hierarchy.Cards.Tokens;
   if (source.metadata.mode === 'command-center')
-    await mergeCommandCenterCards(data, hierarchy, source.metadata.cards);
+    await mergeCommandCenterCards(data, hierarchy, source.metadata.cards, assets);
   const bases = new Map();
 
   for (const faction of source.factions) {
@@ -347,10 +349,15 @@ export async function buildWarhallPackage(source, template = defaultDataDirector
 
   if (preservedRules) data['rules.json'] = preservedRules;
   validateData(data);
-  return { data, report };
+  return { data, report, assets };
 }
 
-export async function writePackage(output, data, report) {
+export async function writePackage(output, data, report, assets = new Map()) {
+  for (const [file, bytes] of assets) {
+    const directory = path.join(output, 'assets/cards');
+    await mkdir(directory, { recursive: true });
+    await writeFile(path.join(directory, file), bytes);
+  }
   const files = Object.keys(data).filter(name => name !== 'manifest.json');
   for (const name of files) await writeJson(path.join(output, name), data[name]);
 

@@ -305,7 +305,12 @@ export async function loadCommandCenter({ snapshot = commandCenterSnapshot, mapp
     metadata: {
       mode: 'command-center',
       source: commandCenterUrl,
-      sources: [{ file: path.relative(projectRoot, snapshot), sha256: sourceFingerprint(raw) }],
+      sources: [
+        {
+          file: path.relative(projectRoot, snapshot).split(path.sep).join('/'),
+          sha256: sourceFingerprint(raw),
+        },
+      ],
       warnings: [],
       cards: raw.tactical_cards,
     },

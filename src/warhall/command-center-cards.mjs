@@ -7,7 +7,7 @@ const slug = value =>
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_|_$/g, '');
 
-export async function mergeCommandCenterCards(data, hierarchy, cards) {
+export async function mergeCommandCenterCards(data, hierarchy, cards, assets) {
   hierarchy.Cards ??= {};
   for (const source of cards) {
     const prefix = `sc_card_${source.faction.toLowerCase()}_tactics_`;
@@ -33,9 +33,10 @@ export async function mergeCommandCenterCards(data, hierarchy, cards) {
       },
     };
     const resource = { Terran: 'CP', Protoss: 'PE', Zerg: 'BM' }[source.faction];
+    const renamed = card.Name !== source.name;
     card.Name = source.name;
-    if (!card.UIConfig.ImageURL || card.UIConfig.ImageURL.includes('_placeholder-')) {
-      const image = await placeholderCard(source.name, source.faction);
+    if (!card.UIConfig.ImageURL || (renamed && card.UIConfig.ImageURL.includes('_placeholder-'))) {
+      const image = await placeholderCard(source.name, source.faction, assets);
       card.UIConfig.ImageURL = image;
       card.UIConfig.ImageURLBack = image;
     }

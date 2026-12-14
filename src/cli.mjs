@@ -109,13 +109,13 @@ export async function runConversion(args) {
       'Use npm run wave:update -- --apply for DB updates. Legacy converters may only write to a separate --output directory.',
     );
   }
-  const { data, report } =
+  const { data, report, assets } =
     options.source === 'command-center'
       ? await buildFromCommandCenter()
       : options.source === 'new-recruit'
         ? await buildFromNewRecruit(options.nrDir)
         : await buildFromPdf(options);
 
-  if (!options.dryRun) await writePackage(options.output, data, report);
+  if (!options.dryRun) await writePackage(options.output, data, report, assets);
   printResult(options, report);
 }

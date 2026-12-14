@@ -19,7 +19,7 @@ The native Unit options labels are blue, underlined popup links. Their WDS IDs r
 | Infested Marine | Infested Missile Launcher - Acid Blast | 4df52b |
 | Infested Marine | Infested Missile Launcher - Scourgeshot | 2c4466 |
 
-Run `node scripts/models/prepare-specialist-models.mjs`, then rebuild the model catalogue. The preparation downloads actual meshes, textures and bundles, discards the library's decorative base, bakes attachment transforms and grounds the result. Bundle-authored root scale and reviewed launcher offsets are explicit source metadata. Do not restore the initial floating launcher placement.
+Run `npm run models:specialists` for preview and repeat with `-- --apply` after inspection, then rebuild the model catalogue. The preparation downloads actual meshes, textures and bundles, discards the library's decorative base, bakes attachment transforms and grounds the result. Bundle-authored root scale and reviewed launcher offsets are explicit source metadata. Do not restore the initial floating launcher placement.
 
 Terran body bundles reuse the normal Marine texture; their original grey armour cannot be fixed by a hue-only recolour. Weapon textures stay unchanged. The four alternate TTS Rocket Launcher figures examined also use separate launcher attachments. The rejected rear/backpack placement is replaced by shoulder-mounted pods: remove the disconnected handgrips and seat the boxes on the actual shoulder mesh surface. Front, side and rear previews were inspected; fresh-client confirmation is still required.
 

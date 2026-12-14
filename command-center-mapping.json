@@ -482,7 +482,7 @@
       "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3662791369",
       "note": "Diameter verified from the named model base measurement circle and root X/Z scale in the downloaded public table save; one-time hardcoded exception.",
       "guid": "31e1bd",
-      "sourceFile": "wave4-model-sources.json"
+      "sourceFile": "unit-model-sources.json"
     }
   },
   "Zerg/infested_siege_tank": {
@@ -514,7 +514,7 @@
       "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3662791369",
       "note": "Diameter verified from the named model base measurement circle and root X/Z scale in the downloaded public table save; one-time hardcoded exception.",
       "guid": "4700dd",
-      "sourceFile": "wave4-model-sources.json"
+      "sourceFile": "unit-model-sources.json"
     }
   },
   "Terran/jim_raynor": {
@@ -850,7 +850,7 @@
       "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3662791369",
       "note": "Diameter verified from the named model base measurement circle and root X/Z scale in the downloaded public table save; one-time hardcoded exception.",
       "guid": "f06aab",
-      "sourceFile": "wave4-model-sources.json"
+      "sourceFile": "unit-model-sources.json"
     }
   },
   "Terran/point_defense_drone": {
@@ -1212,7 +1212,7 @@
       "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3662791369",
       "note": "Diameter verified from the named model base measurement circle and root X/Z scale in the downloaded public table save; one-time hardcoded exception.",
       "guid": "4e1311",
-      "sourceFile": "wave4-model-sources.json"
+      "sourceFile": "unit-model-sources.json"
     }
   },
   "Protoss/sentry": {
@@ -1318,7 +1318,7 @@
       "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3662791369",
       "note": "Diameter verified from the named model base measurement circle and root X/Z scale in the downloaded public table save; one-time hardcoded exception.",
       "guid": "bc51aa",
-      "sourceFile": "wave4-model-sources.json"
+      "sourceFile": "unit-model-sources.json"
     }
   },
   "Protoss/solarite_scarab": {
@@ -1335,7 +1335,7 @@
       "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3662791369",
       "note": "Diameter verified from the named model base measurement circle and root X/Z scale in the downloaded public table save; one-time hardcoded exception.",
       "guid": "42bd78",
-      "sourceFile": "wave4-model-sources.json"
+      "sourceFile": "unit-model-sources.json"
     }
   },
   "Terran/spec_ops_marauder__marauder_": {
@@ -1459,7 +1459,7 @@
       "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3662791369",
       "note": "Diameter verified from the named model base measurement circle and root X/Z scale in the downloaded public table save; one-time hardcoded exception.",
       "guid": "32ea7f",
-      "sourceFile": "wave4-model-sources.json"
+      "sourceFile": "unit-model-sources.json"
     }
   },
   "Protoss/tassadar": {

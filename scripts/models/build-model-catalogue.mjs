@@ -15,20 +15,20 @@ const read = async file => JSON.parse(await readFile(path.join(projectRoot, file
 const { values } = parseArgs({
   options: {
     'data-dir': { type: 'string', default: 'Starcraft' },
+    'figures-only': { type: 'boolean' },
     'preserve-existing': { type: 'boolean', default: false },
     'refresh-profile': { type: 'string', multiple: true, default: [] },
   },
 });
 const dataDirectory = path.resolve(projectRoot, values['data-dir']);
-const previousCatalogue = values['preserve-existing'] ? await read('model-catalogue.json') : null;
-const preservedPreviews = new Map();
-for (const entry of previousCatalogue?.entries ?? [])
-  for (const part of entry.parts ?? [])
-    if (part.previewGeometryFile && !preservedPreviews.has(part.previewGeometryFile))
-      preservedPreviews.set(
-        part.previewGeometryFile,
-        await readFile(path.join(projectRoot, part.previewGeometryFile)),
-      );
+const figuresOnly = values['figures-only'];
+const previousCatalogue =
+  figuresOnly || values['preserve-existing'] ? await read('model-catalogue.json') : null;
+const refresh = new Set(values['refresh-profile']);
+if (refresh.size && !previousCatalogue)
+  throw new Error('--refresh-profile requires --preserve-existing');
+const previous = new Map((previousCatalogue?.entries ?? []).map(e => [e.profileId, e]));
+const keep = e => previous.has(e.profileId) && !refresh.has(e.profileId);
 const units = await read('model-selections.json');
 const terrain = await read('terrain-models.json');
 const entries = [];
@@ -91,25 +91,49 @@ const raw = validateCatalogue({
   gameNames: { test: 'Starcraft', prod: 'Starcraft' },
   entries,
 });
-const { catalogue, report } = await calibrateCatalogue(raw);
-const markerAssets = await createMarkerAssets();
-catalogue.entries.push(...markerAssets);
-catalogue.entries.push(...(await createTokenAssets()));
-catalogue.entries.push(await createBlastTemplateAsset());
-catalogue.entries.push(await createFireWallTemplateAsset());
-catalogue.entries.push(await createFlamerTemplateAsset());
-catalogue.entries.push(...(await createDeploymentAssets(await read('deployment-templates.json'))));
-if (previousCatalogue) {
-  const previous = new Map(previousCatalogue.entries.map(entry => [entry.profileId, entry]));
-  catalogue.entries = catalogue.entries.map(entry =>
-    values['refresh-profile'].includes(entry.profileId)
-      ? entry
-      : (previous.get(entry.profileId) ?? entry),
+const specialists = (await read('specialist-models.json')).entries;
+const prepared = await calibrateCatalogue({ ...raw, entries: raw.entries.filter(e => !keep(e)) });
+const calibrated = new Map(prepared.catalogue.entries.map(e => [e.profileId, e]));
+const catalogue = {
+  ...raw,
+  entries: raw.entries.map(e =>
+    keep(e) ? previous.get(e.profileId) : calibrated.get(e.profileId),
+  ),
+};
+const reports = new Map(
+  [
+    ...(previousCatalogue ? await read('model-calibration-report.json') : []),
+    ...prepared.report,
+  ].map(r => [r.profileId, r]),
+);
+const report = catalogue.entries.map(e => reports.get(e.profileId)).filter(Boolean);
+if (figuresOnly) {
+  catalogue.entries.push(
+    ...previousCatalogue.entries.filter(e => ['marker', 'token', 'deployment'].includes(e.kind)),
   );
-  for (const [file, bytes] of preservedPreviews)
-    await writeFile(path.join(projectRoot, file), bytes);
+  for (const id of refresh)
+    if (
+      ![...raw.entries, ...specialists].some(
+        e => e.profileId === id && ['unit', 'specialist'].includes(e.kind),
+      )
+    )
+      throw new Error('Expected unit or specialist: ' + id);
+} else {
+  const markerAssets = await createMarkerAssets();
+  catalogue.entries.push(...markerAssets);
+  catalogue.entries.push(...(await createTokenAssets()));
+  catalogue.entries.push(await createBlastTemplateAsset());
+  catalogue.entries.push(await createFireWallTemplateAsset());
+  catalogue.entries.push(await createFlamerTemplateAsset());
+  catalogue.entries.push(
+    ...(await createDeploymentAssets(await read('deployment-templates.json'))),
+  );
 }
-catalogue.entries.push(...(await read('specialist-models.json')).entries);
+catalogue.entries.push(...specialists);
+for (const id of refresh)
+  if (!catalogue.entries.some(e => e.profileId === id))
+    throw new Error('Unknown refresh profile ' + id);
+catalogue.entries = catalogue.entries.map(e => (keep(e) ? previous.get(e.profileId) : e));
 validateCatalogue(catalogue);
 await writeFile(
   path.join(projectRoot, 'model-calibration-report.json'),

@@ -1,8 +1,7 @@
 import sharp from 'sharp';
-import path from 'node:path';
+
 import { createHash } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { projectRoot } from '../paths.mjs';
+
 import { dataAssetBaseUrl } from '../urls.mjs';
 
 const escape = value =>
@@ -11,7 +10,7 @@ const escape = value =>
     char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char],
   );
 
-export async function placeholderCard(name, faction) {
+export async function placeholderCard(name, faction, assets) {
   const lines = [];
   for (const word of name.split(/\s+/)) {
     if (!lines.length || `${lines.at(-1)} ${word}`.length > 22) lines.push(word);
@@ -31,8 +30,6 @@ export async function placeholderCard(name, faction) {
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_|_$/g, '');
   const file = `${faction.toLowerCase()}_${slug}_placeholder-${createHash('sha256').update(bytes).digest('hex').slice(0, 12)}.png`;
-  const directory = path.join(projectRoot, 'Starcraft/assets/cards');
-  await mkdir(directory, { recursive: true });
-  await writeFile(path.join(directory, file), bytes);
+  assets.set(file, bytes);
   return `${dataAssetBaseUrl}/assets/cards/${file}`;
 }

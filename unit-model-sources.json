@@ -6,6 +6,7 @@
     {
       "faction": "Terran",
       "unitName": "Firebat",
+      "role": "Wave 4",
       "unitId": "pdf_Terran_unit_firebat",
       "preserveSourceColors": false,
       "root": {
@@ -129,6 +130,7 @@
     {
       "faction": "Protoss",
       "unitName": "Reaver",
+      "role": "Wave 4",
       "unitId": "pdf_Protoss_unit_reaver",
       "preserveSourceColors": false,
       "root": {
@@ -214,6 +216,7 @@
     {
       "faction": "Protoss",
       "unitName": "Scarab",
+      "role": "Wave 4",
       "unitId": "pdf_Protoss_unit_scarab",
       "preserveSourceColors": false,
       "root": {
@@ -289,6 +292,7 @@
     {
       "faction": "Protoss",
       "unitName": "Solarite Scarab",
+      "role": "Wave 4",
       "unitId": "pdf_Protoss_unit_solarite_scarab",
       "preserveSourceColors": false,
       "root": {
@@ -364,6 +368,7 @@
     {
       "faction": "Protoss",
       "unitName": "Phasing Scarab",
+      "role": "Wave 4",
       "unitId": "pdf_Protoss_unit_phasing_scarab",
       "preserveSourceColors": false,
       "root": {
@@ -439,6 +444,7 @@
     {
       "faction": "Protoss",
       "unitName": "Alarak",
+      "role": "Wave 4",
       "unitId": "pdf_Protoss_unit_alarak",
       "preserveSourceColors": true,
       "root": {
@@ -562,6 +568,7 @@
     {
       "faction": "Protoss",
       "unitName": "Slayer (Stalker)",
+      "role": "Wave 4",
       "unitId": "pdf_Protoss_unit_slayer_stalker",
       "preserveSourceColors": true,
       "root": {
@@ -643,11 +650,13 @@
         "rootScaleX": 1.0,
         "diameterMm": 80.0
       },
+      "recolor": "redGold",
       "reuseUnitId": "pdf_Protoss_unit_stalker"
     },
     {
       "faction": "Protoss",
       "unitName": "Tal'darim Pylon",
+      "role": "Wave 4",
       "unitId": "pdf_Protoss_unit_tal_darim_pylon",
       "preserveSourceColors": true,
       "root": {
@@ -733,6 +742,7 @@
     {
       "faction": "Zerg",
       "unitName": "Stukov",
+      "role": "Wave 4",
       "unitId": "pdf_Zerg_unit_stukov",
       "preserveSourceColors": false,
       "root": {
@@ -818,6 +828,7 @@
     {
       "faction": "Zerg",
       "unitName": "Infested Marine",
+      "role": "Wave 4",
       "unitId": "pdf_Zerg_unit_infested_marine",
       "preserveSourceColors": false,
       "root": {
@@ -904,6 +915,7 @@
     {
       "faction": "Zerg",
       "unitName": "Infested Trooper",
+      "role": "Wave 4",
       "unitId": "pdf_Zerg_unit_infested_trooper",
       "preserveSourceColors": false,
       "root": {
@@ -989,6 +1001,7 @@
     {
       "faction": "Zerg",
       "unitName": "Infested Missile Turret",
+      "role": "Wave 4",
       "unitId": "pdf_Zerg_unit_infested_missile_turret",
       "preserveSourceColors": false,
       "root": {
@@ -1112,6 +1125,7 @@
     {
       "faction": "Zerg",
       "unitName": "Infested Siege Tank",
+      "role": "Wave 4",
       "unitId": "pdf_Zerg_unit_infested_siege_tank",
       "preserveSourceColors": false,
       "root": {
@@ -1343,6 +1357,7 @@
     {
       "faction": "Zerg",
       "unitName": "Infested Goliath",
+      "role": "Wave 4",
       "unitId": "pdf_Zerg_unit_infested_goliath",
       "preserveSourceColors": false,
       "root": {

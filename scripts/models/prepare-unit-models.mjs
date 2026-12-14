@@ -10,14 +10,27 @@ import { transformPoint, bounds } from '../../src/models/calibration.mjs';
 import { factionTexture, redGoldTexture } from '../../src/models/faction-colors.mjs';
 import { centerOnStand } from '../../src/models/specialist-geometry.mjs';
 
-const source = await readJson(path.join(projectRoot, 'wave4-model-sources.json'));
+import { parseArgs } from 'node:util';
+const {
+  values: { apply, unit },
+} = parseArgs({
+  options: {
+    unit: { type: 'string', multiple: true, default: [] },
+    apply: { type: 'boolean', default: false },
+  },
+});
+const source = await readJson(path.join(projectRoot, 'unit-model-sources.json'));
+const output = apply ? projectRoot : path.join(projectRoot, '.cache/unit-models');
+const seen = new Set();
 const selections = await readJson(path.join(projectRoot, 'model-selections.json'));
 const report = [];
-const apply = process.argv.slice(2).includes('--apply');
-if (process.argv.slice(2).some(flag => flag !== '--apply'))
-  throw new Error('Use --apply to save reviewed model selections');
-const directory = path.join(projectRoot, 'model-assets');
-const previews = path.join(projectRoot, '.cache/wave4-model-previews');
+const previousRows = new Map(
+  (await readJson(path.join(projectRoot, 'unit-model-report.json'))).map(row => [row.unitId, row]),
+);
+for (const id of unit)
+  if (!source.models.some(m => m.unitId === id)) throw new Error('Unknown unit ' + id);
+const directory = path.join(output, 'model-assets');
+const previews = path.join(projectRoot, '.cache/unit-model-previews');
 await mkdir(directory, { recursive: true });
 await mkdir(previews, { recursive: true });
 
@@ -37,6 +50,16 @@ function local(point, t) {
 }
 
 for (const model of source.models) {
+  if (!/^[a-zA-Z0-9_-]+$/.test(model.unitId ?? '') || seen.has(model.unitId))
+    throw new Error('Invalid or duplicate unit ' + model.unitId);
+  seen.add(model.unitId);
+  if (unit.length && !unit.includes(model.unitId)) {
+    const row = previousRows.get(model.unitId);
+    if (!row && apply) throw new Error('Unprepared unit ' + model.unitId);
+    if (row) report.push(row);
+    continue;
+  }
+  const role = model.role ?? 'TTS';
   if (model.reuseUnitId) {
     const normal = selections.models.find(entry => entry.unitId === model.reuseUnitId);
     if (!normal) throw new Error('Missing source model ' + model.reuseUnitId);
@@ -44,7 +67,8 @@ for (const model of source.models) {
       modelUrl: normal.model.meshUrl,
       textureUrl: normal.model.textureUrl,
     });
-    const texture = redGoldTexture(factionTexture(meshes[0].texture, 'Protoss'));
+    if (model.recolor !== 'redGold') throw new Error('Unsupported recolor for ' + model.unitId);
+    const texture = redGoldTexture(factionTexture(meshes[0].texture, model.faction));
     const png = await sharp(texture.data, {
       raw: { width: texture.width, height: texture.height, channels: 4 },
     })
@@ -56,10 +80,9 @@ for (const model of source.models) {
       ...structuredClone(normal),
       unitId: model.unitId,
       unitName: model.unitName,
-      role: 'Wave 4',
+      role,
       preserveSourceColors: true,
-      notes:
-        'Reuse the normal Stalker geometry and reviewed scale; replace its yellow/gold accents with red, retaining neutral pixels.',
+      notes: model.notes ?? 'Reuse reviewed geometry and scale with red accents.',
       model: { ...structuredClone(normal.model), textureUrl: `${modelAssetBaseUrl}/${filename}` },
     };
     if (apply) {
@@ -74,14 +97,14 @@ for (const model of source.models) {
       textureFile: filename,
       meshCount: meshes.length,
     });
-    console.log(model.unitName + ': normal Stalker geometry with red gold accents');
+    console.log(model.unitName + ': reference geometry with red gold accents');
     continue;
   }
   const geometry = [];
   const rootScale = ['scaleX', 'scaleY', 'scaleZ'].map(key => model.root.Transform[key]);
   async function visit(object, ancestors = []) {
     if (!object.CustomMesh?.MeshURL)
-      throw new Error(`Unsupported Wave 4 source: ${model.unitName}/${object.GUID}`);
+      throw new Error(`Unsupported TTS source: ${model.unitName}/${object.GUID}`);
     const { geometry: meshes } = await sourceGeometry({
       modelUrl: object.CustomMesh.MeshURL,
       textureUrl: object.CustomMesh.DiffuseURL,
@@ -124,7 +147,7 @@ for (const model of source.models) {
   const previewGeometryFile = `model-assets/${file}.preview.json`;
   await writeFile(path.join(directory, file), bytes);
   await writeJson(
-    path.join(projectRoot, previewGeometryFile),
+    path.join(output, previewGeometryFile),
     await Promise.all(
       geometry.map(async mesh => ({
         ...mesh,
@@ -145,14 +168,15 @@ for (const model of source.models) {
     faction: model.faction,
     unitId: model.unitId,
     unitName: model.unitName,
-    role: 'Wave 4',
+    role,
     pose: 'authored TTS pose',
     status: 'selected',
     preserveSourceColors: true,
-    notes: `Public Wave 4 table model ${model.root.GUID}; baked actual child geometry and attachments, omitted dummy base.`,
+    notes: `Public ${role} table model ${model.root.GUID}; baked actual child geometry and attachments, omitted dummy base.`,
     model: {
       sourceName: model.unitName,
-      workshopId: '3662791369',
+      workshopId:
+        model.workshopId ?? source.workshopId ?? new URL(source.source).searchParams.get('id'),
       guid: model.root.GUID,
       meshUrl: `${modelAssetBaseUrl}/${file}`,
       textureUrl: null,
@@ -179,5 +203,5 @@ for (const model of source.models) {
     `${model.unitName}: ${geometry.length} meshes, ${measurements.size.map(value => (value * 10).toFixed(1)).join(' × ')} mm`,
   );
 }
-await writeJson(path.join(projectRoot, 'wave4-model-report.json'), report);
+await writeJson(path.join(output, 'unit-model-report.json'), report);
 if (apply) await writeJson(path.join(projectRoot, 'model-selections.json'), selections);

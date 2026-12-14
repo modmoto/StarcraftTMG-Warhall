@@ -16,14 +16,14 @@ These commands write the downloaded source, inventory and (when all bases are kn
 
 The mapping retains historical `pdf_` IDs for compatibility with existing lists, models, profile assignments and native ExtraItems. The prefix records ID history, not the current source. Existing weapon source IDs and optional upgrade identities are mapped explicitly so DB ordering cannot renumber them. Consolidation preserves ability IDs referenced by the retained general rulebook.
 
-After the actual blue and green proposal lists have been approved separately, apply that exact snapshot fingerprint:
+After the actual blue and green proposal lists have been approved separately, apply the review fingerprint printed by wave:update:
 
 ```sh
 npm run wave:update -- --source-input .cache/wave-update/command-center.json --apply --approve-blue FINGERPRINT --approve-green FINGERPRINT
 npm run check:local
 ```
 
-The approval flags record the operator's already obtained approval; they do not replace asking for it. Source changes invalidate the fingerprint. Application validates the complete package first, saves `sources/command-center.json` and `command-center-report.json`, and advances manifest/version together only when generated game data changes. It does not publish skins, push branches or release production.
+The approval flags record the operator's already obtained approval; they do not replace asking for it. The review fingerprint covers the source and both proposal lists. Changes to any of these invalidate approval. The separate sourceFingerprint identifies the DB snapshot. Application validates the complete package first, saves `sources/command-center.json` and `command-center-report.json`, and advances manifest/version together only when generated game data changes. It does not publish skins, push branches or release production.
 
 `check:local` rebuilds from the applied report's source mode. Until the first DB migration is applied, it verifies the existing PDF baseline offline. This is a read-only legacy check, not a PDF update route. Afterwards it rebuilds entirely from the saved DB snapshot and reviewed footprint mapping. `convert` defaults to DB input; direct writes to `Starcraft/` are blocked in favor of the audited wave command.
 

@@ -126,7 +126,7 @@ test('portable bundle replacements include Adepts and preserve Windows cache dim
   const tokenAssets = new Set(
     catalogue.entries.filter(entry => entry.kind === 'token').map(entry => entry.parts[0].modelUrl),
   );
-  const wave4 = await json('wave4-model-report.json');
+  const preparedUnits = await json('unit-model-report.json');
   assert.equal(
     hosted.length,
     18 +
@@ -136,7 +136,7 @@ test('portable bundle replacements include Adepts and preserve Windows cache dim
           .filter(entry => entry.kind === 'marker')
           .map(entry => entry.parts[0].modelUrl),
       ).size +
-      wave4.filter(model => !model.reusedFrom).length +
+      preparedUnits.filter(model => !model.reusedFrom).length +
       terrainAssets.size +
       tokenAssets.size,
   );
@@ -203,10 +203,14 @@ test('all API scales reproduce the Windows cache client multiplier', async () =>
     }
 });
 
-test('Wave 4 exported model feet sit on the base plane without changing authored dimensions', async () => {
+test('Prepared unit model feet sit on the base plane without changing authored dimensions', async () => {
   const { readFile } = await import('node:fs/promises');
-  const report = JSON.parse(await readFile(new URL('../wave4-model-report.json', import.meta.url)));
-  assert.equal(report.length, 14);
+  const report = JSON.parse(await readFile(new URL('../unit-model-report.json', import.meta.url)));
+  const source = await json('unit-model-sources.json');
+  assert.deepEqual(
+    report.map(row => row.unitId),
+    source.models.map(row => row.unitId),
+  );
   for (const entry of report) {
     if (entry.reusedFrom) continue;
     assert.ok(Math.abs(entry.minimumYmm) < 1e-8, entry.unitId);

@@ -55,8 +55,16 @@ Without `--apply`, the command previews the selected authored transforms. Omit `
 
 After a verified server repair, refresh/restart Warhall Test and reload the map. Already-spawned terrain does not receive the external API edit automatically. The verified API response establishes stored transforms; a live map check still establishes rendering.
 
-## Wave 4 model ground plane
+## Preparing unit and specialist models
 
-prepare-wave4-models.mjs bakes the reviewed TTS child geometry and subtracts the final minimum Y from every vertex after the complete authored transforms. This removes the source dummy-base elevation while preserving all mesh relationships, size and orientation. wave4-model-report.json records the removed offset and resulting zero lower bound. Native flight clearance remains a separate catalogue concern. Re-export from the source, rather than layering cumulative publication offsets.
+Append reviewed TTS objects to `unit-model-sources.json`. Set the unit ID, faction, name, optional role and Workshop ID for each new source. Use `root` for a dummy base with mesh children. Use `reuseUnitId` and `recolor: "redGold"` for the reviewed colour variant. Keep exceptions such as `centerOnStand` on the individual model.
 
-The Tal'darim Slayer reuses the normal Stalker model and its authored transforms. wave4-model-sources.json records reuseUnitId so future Wave-4 exports preserve that choice. The exporter starts with the normal Protoss texture palette and replaces only yellow/gold pixels with red, retaining neutral pixels, alpha, value and chroma. Other model hues are untouched; preserveSourceColors prevents recolouring the red texture back to gold during catalogue generation.
+Run `npm run models:units -- --unit UNIT_ID` with repeatable IDs. Omitting IDs processes the entire inventory. Inspect previews in `.cache/unit-model-previews`. Use `npm run models:specialists -- --data-dir .cache/wave-update/Starcraft` for option models. Both commands stage under .cache by default. Repeat with `--apply` to update maintained assets and reports.
+
+Rebuild using `npm run models:catalogue -- --data-dir .cache/wave-update/Starcraft --figures-only --refresh-profile PROFILE_ID`. Repeat the refresh flag for each changed existing unit or specialist. This preserves existing entries and skips token, marker and deployment generation. Use a separate full build for changes to those assets. Run `npm run wave:review -- --images --data-dir .cache/wave-update/Starcraft`. Check three oblique angles and the overhead base outline in .cache/wave-review. Views are individually framed. Compare millimetres using review.json. Inspect reused meshes separately. Recheck after application with `npm run check:local`.
+
+## Model ground plane
+
+prepare-unit-models.mjs bakes the reviewed TTS child geometry and subtracts the final minimum Y from every vertex after the complete authored transforms. This removes the source dummy-base elevation while preserving all mesh relationships, size and orientation. unit-model-report.json records the removed offset and resulting zero lower bound. Native flight clearance remains a separate catalogue concern. Re-export from the source, rather than layering cumulative publication offsets.
+
+The Tal'darim Slayer reuses the normal Stalker model and its authored transforms. unit-model-sources.json records reuseUnitId so future Wave-4 exports preserve that choice. The exporter starts with the normal Protoss texture palette and replaces only yellow/gold pixels with red, retaining neutral pixels, alpha, value and chroma. Other model hues are untouched; preserveSourceColors prevents recolouring the red texture back to gold during catalogue generation.
